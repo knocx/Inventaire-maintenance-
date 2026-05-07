@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>StockMaint Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;700&display=swap');
+
+:root {
+  --bg: #0d0f14;
+  --surface: #161a22;
+  --surface2: #1e2430;
+  --surface3: #252d3d;
+  --border: #2a3347;
+  --accent: #f97316;
+  --accent2: #38bdf8;
+  --accent3: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f43f5e;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #4a5568;
+  --elec: #38bdf8;
+  --pneu: #a78bfa;
+  --hydr: #34d399;
+  --meca: #f97316;
+  --outi: #fbbf24;
+  --radius: 10px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.5);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo span { color: var(--text2); font-size: 12px; font-family: 'IBM Plex Mono', monospace; letter-spacing: 1px; display: block; margin-top: -4px; }
+.header-actions { display: flex; gap: 8px; }
+.icon-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  width: 38px; height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  transition: all 0.15s;
+}
+.icon-btn:hover { background: var(--surface3); color: var(--text); }
+.icon-btn.accent { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* NAV */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 4px;
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--text3);
+  transition: all 0.15s;
+  gap: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.5px;
+  border: none; background: none;
+}
+.nav-item svg { width: 22px; height: 22px; }
+.nav-item.active { color: var(--accent); }
+.nav-item.active svg { stroke: var(--accent); }
+
+/* MAIN */
+.main {
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+/* PAGES */
+.page { display: none; }
+.page.active { display: block; }
+
+/* DASHBOARD */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.stat-card.total::before { background: var(--accent2); }
+.stat-card.alert::before { background: var(--danger); }
+.stat-card.families::before { background: var(--accent); }
+.stat-card.value::before { background: var(--accent3); }
+.stat-label { font-size: 10px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.stat-value { font-family: 'Bebas Neue', sans-serif; font-size: 36px; line-height: 1; }
+.stat-value.red { color: var(--danger); }
+.stat-value.blue { color: var(--accent2); }
+.stat-value.green { color: var(--accent3); }
+
+.section-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.alert-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.alert-item {
+  background: rgba(244,63,94,0.08);
+  border: 1px solid rgba(244,63,94,0.25);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.alert-icon { font-size: 20px; }
+.alert-info { flex: 1; }
+.alert-name { font-size: 13px; font-weight: 500; }
+.alert-detail { font-size: 11px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+.qty-badge {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  color: var(--danger);
+  background: rgba(244,63,94,0.15);
+  padding: 2px 10px;
+  border-radius: 6px;
+}
+
+/* FAMILY CHIPS */
+.family-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.family-bar::-webkit-scrollbar { display: none; }
+.chip {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.chip-all { border-color: var(--border); color: var(--text2); background: var(--surface2); }
+.chip-all.active, .chip-all:hover { background: var(--accent); border-color: var(--accent); color: white; }
+.chip-elec { border-color: var(--elec); color: var(--elec); background: rgba(56,189,248,0.08); }
+.chip-elec.active { background: var(--elec); color: #000; }
+.chip-pneu { border-color: var(--pneu); color: var(--pneu); background: rgba(167,139,250,0.08); }
+.chip-pneu.active { background: var(--pneu); color: white; }
+.chip-hydr { border-color: var(--hydr); color: var(--hydr); background: rgba(52,211,153,0.08); }
+.chip-hydr.active { background: var(--hydr); color: #000; }
+.chip-meca { border-color: var(--meca); color: var(--meca); background: rgba(249,115,22,0.08); }
+.chip-meca.active { background: var(--meca); color: white; }
+.chip-outi { border-color: var(--outi); color: var(--outi); background: rgba(251,191,36,0.08); }
+.chip-outi.active { background: var(--outi); color: #000; }
+
+/* SEARCH */
+.search-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.search-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  outline: none;
+}
+.search-input:focus { border-color: var(--accent2); }
+.search-input::placeholder { color: var(--text3); }
+
+/* ARTICLE CARDS */
+.article-list { display: flex; flex-direction: column; gap: 8px; }
+.article-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.article-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+}
+.article-card.elec::before { background: var(--elec); }
+.article-card.pneumatique::before { background: var(--pneu); }
+.article-card.hydraulique::before { background: var(--hydr); }
+.article-card.mecanique::before { background: var(--meca); }
+.article-card.outils::before { background: var(--outi); }
+.article-card:hover { background: var(--surface2); }
+.article-card.alert-stock { border-color: rgba(244,63,94,0.4); }
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.card-ref { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+.card-name { font-size: 14px; font-weight: 500; line-height: 1.3; }
+.card-qty {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  line-height: 1;
+  text-align: right;
+  flex-shrink: 0;
+}
+.card-qty.ok { color: var(--accent3); }
+.card-qty.warn { color: var(--warn); }
+.card-qty.danger { color: var(--danger); }
+.card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.card-sub { font-size: 11px; color: var(--text2); }
+.card-supplier { font-size: 11px; color: var(--text3); font-family: 'IBM Plex Mono', monospace; }
+.card-limit { font-size: 10px; color: var(--text3); }
+
+/* MODALS */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; align-items: flex-end; }
+.modal {
+  background: var(--surface);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 0 0 32px;
+  border-top: 1px solid var(--border);
+}
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 12px auto 16px;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--accent);
+}
+.modal-close {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-body { padding: 16px; }
+
+/* FORMS */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-family: 'IBM Plex Mono', monospace; letter-spacing: 1px; color: var(--text2); text-transform: uppercase; margin-bottom: 6px; display: block; }
+.form-input, .form-select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.form-input:focus, .form-select:focus { border-color: var(--accent2); }
+.form-select option { background: var(--surface2); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.sub-input-row { display: flex; gap: 8px; }
+.sub-input-row .form-input { flex: 1; }
+
+.btn {
+  width: 100%;
+  padding: 13px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  letter-spacing: 0.5px;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: #ea6c10; }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-danger { background: var(--danger); color: white; }
+.btn-success { background: var(--accent3); color: #000; }
+.btn-info { background: var(--accent2); color: #000; }
+.btn + .btn { margin-top: 8px; }
+
+/* DETAIL VIEW */
+.detail-header {
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.detail-ref { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+.detail-name { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.detail-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  border: 1px solid;
+}
+
+.qty-control {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.qty-display {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 72px;
+  line-height: 1;
+  text-align: center;
+  margin-bottom: 4px;
+}
+.qty-label { text-align: center; font-size: 11px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; margin-bottom: 16px; }
+.qty-buttons { display: flex; gap: 8px; }
+.qty-btn {
+  flex: 1;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+}
+.qty-btn.minus { background: rgba(244,63,94,0.15); color: var(--danger); border: 1px solid rgba(244,63,94,0.3); }
+.qty-btn.plus { background: rgba(74,222,128,0.15); color: var(--accent3); border: 1px solid rgba(74,222,128,0.3); }
+.qty-btn:active { transform: scale(0.95); }
+.qty-custom { display: flex; gap: 8px; margin-top: 8px; }
+.qty-custom input {
+  flex: 1;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  outline: none;
+}
+.qty-custom button {
+  padding: 10px 16px;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.info-cell {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+.info-cell-label { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.info-cell-value { font-size: 14px; font-weight: 500; }
+
+/* QR */
+.qr-container {
+  background: white;
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.qr-container canvas, .qr-container img { border-radius: 6px; }
+.qr-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #333; margin-top: 8px; text-align: center; }
+
+/* SCANNER */
+#scanner-view {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: #000;
+  display: block;
+}
+.scanner-overlay {
+  position: relative;
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.scanner-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scanner-box {
+  width: 60%;
+  aspect-ratio: 1;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.4);
+}
+.scanner-line {
+  position: absolute;
+  width: 60%;
+  height: 2px;
+  background: var(--accent);
+  animation: scan 2s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--accent);
+}
+@keyframes scan {
+  0%, 100% { top: 20%; }
+  50% { top: 80%; }
+}
+.scan-result {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 12px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* FAMILY SETTINGS */
+.family-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.family-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.family-name { font-weight: 600; font-size: 14px; }
+.family-actions { display: flex; gap: 6px; }
+.family-action-btn {
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.sub-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.sub-chip {
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sub-remove {
+  cursor: pointer;
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+/* TOAST */
+.toast {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-family: 'IBM Plex Mono', monospace;
+  z-index: 500;
+  opacity: 0;
+  transition: all 0.2s;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: var(--accent3); color: var(--accent3); }
+.toast.error { border-color: var(--danger); color: var(--danger); }
+.toast.info { border-color: var(--accent2); color: var(--accent2); }
+
+/* EMPTY STATE */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text3);
+}
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-text { font-size: 14px; }
+
+/* HISTORY LOG */
+.log-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.log-dot.plus { background: var(--accent3); }
+.log-dot.minus { background: var(--danger); }
+.log-time { color: var(--text3); font-family: 'IBM Plex Mono', monospace; font-size: 10px; flex-shrink: 0; }
+.log-desc { flex: 1; color: var(--text2); }
+.log-delta { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+.log-delta.pos { color: var(--accent3); }
+.log-delta.neg { color: var(--danger); }
+
+.divider { height: 1px; background: var(--border); margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <rect x="2" y="2" width="10" height="10" rx="2" fill="#f97316"/>
+      <rect x="16" y="2" width="10" height="10" rx="2" fill="#38bdf8" opacity="0.7"/>
+      <rect x="2" y="16" width="10" height="10" rx="2" fill="#4ade80" opacity="0.7"/>
+      <rect x="16" y="16" width="10" height="10" rx="2" fill="#a78bfa" opacity="0.7"/>
+    </svg>
+    <div>STOCKMAINT<span>maintenance industrielle</span></div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="openModal('modal-add')" title="Ajouter article">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button class="icon-btn" onclick="exportPDF()" title="Export PDF">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- PAGE: DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card total">
+        <div class="stat-label">Articles</div>
+        <div class="stat-value blue" id="stat-total">0</div>
+      </div>
+      <div class="stat-card alert">
+        <div class="stat-label">Alertes</div>
+        <div class="stat-value red" id="stat-alerts">0</div>
+      </div>
+      <div class="stat-card families">
+        <div class="stat-label">Familles</div>
+        <div class="stat-value" style="color:var(--accent)" id="stat-families">0</div>
+      </div>
+      <div class="stat-card value">
+        <div class="stat-label">En stock</div>
+        <div class="stat-value green" id="stat-qty">0</div>
+      </div>
+    </div>
+
+    <div class="section-title">Alertes stock bas</div>
+    <div class="alert-list" id="dashboard-alerts">
+      <div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Aucune alerte stock</div></div>
+    </div>
+
+    <div class="section-title">Répartition par famille</div>
+    <div id="family-chart" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+  </div>
+
+  <!-- PAGE: STOCK -->
+  <div class="page" id="page-stock">
+    <div class="search-bar">
+      <input type="search" class="search-input" id="search-input" placeholder="Référence, nom, fournisseur…" oninput="renderStock()">
+    </div>
+    <div class="family-bar" id="filter-bar"></div>
+    <div class="article-list" id="article-list"></div>
+  </div>
+
+  <!-- PAGE: SCANNER -->
+  <div class="page" id="page-scanner">
+    <div class="section-title">Scanner QR Code</div>
+    <div class="scanner-overlay">
+      <video id="scanner-view" playsinline autoplay muted></video>
+      <div class="scanner-frame">
+        <div class="scanner-box"></div>
+      </div>
+      <div class="scanner-line" id="scanner-line"></div>
+    </div>
+    <div class="scan-result" id="scan-result">
+      <span style="color:var(--text3)">Pointez vers un QR Code StockMaint…</span>
+    </div>
+    <button class="btn btn-secondary" onclick="toggleScanner()">
+      <span id="scanner-btn-text">▶ Démarrer le scanner</span>
+    </button>
+    <div id="scan-action-panel" style="display:none;margin-top:12px;">
+      <div id="scan-found-info" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px;"></div>
+      <button class="btn btn-success" onclick="scanAction('add')">+ Ajouter 1 en stock</button>
+      <button class="btn btn-danger" onclick="scanAction('remove')" style="margin-top:8px;">− Retirer 1 du stock</button>
+    </div>
+  </div>
+
+  <!-- PAGE: PARAMÈTRES -->
+  <div class="page" id="page-settings">
+    <div class="section-title">Familles & Sous-ensembles</div>
+    <div id="family-settings-list"></div>
+    <button class="btn btn-secondary" onclick="openModal('modal-add-family')" style="margin-top:8px;">+ Nouvelle famille</button>
+
+    <div class="divider"></div>
+    <div class="section-title">Données</div>
+    <button class="btn btn-secondary" onclick="exportData()">📤 Exporter les données (JSON)</button>
+    <button class="btn btn-secondary" style="margin-top:8px;" onclick="document.getElementById('import-file').click()">📥 Importer des données (JSON)</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="btn btn-danger" style="margin-top:8px;" onclick="confirmReset()">🗑️ Réinitialiser toutes les données</button>
+
+    <div class="divider"></div>
+    <div style="text-align:center;color:var(--text3);font-size:11px;font-family:'IBM Plex Mono',monospace;">
+      StockMaint Pro v1.0 · Hors-ligne · Données locales
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="navTo('dashboard',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>
+    TABLEAU
+  </button>
+  <button class="nav-item" onclick="navTo('stock',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+      <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+    </svg>
+    STOCK
+  </button>
+  <button class="nav-item" onclick="navTo('scanner',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 4a1 1 0 0 1 1-1h3v3H3V4z"/><path d="M17 3h3a1 1 0 0 1 1 1v3h-4V3z"/>
+      <path d="M3 17v3a1 1 0 0 0 1 1h3v-4H3z"/><path d="M17 21h3a1 1 0 0 0 1-1v-3h-4v4z"/>
+      <line x1="7" y1="8" x2="7" y2="16"/><line x1="10" y1="8" x2="10" y2="16"/>
+      <line x1="13" y1="8" x2="13" y2="16"/><line x1="16" y1="8" x2="16" y2="16"/>
+      <line x1="7" y1="12" x2="17" y2="12"/>
+    </svg>
+    SCAN
+  </button>
+  <button class="nav-item" onclick="navTo('settings',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+    CONFIG
+  </button>
+</nav>
+
+<!-- MODAL: ADD/EDIT ARTICLE -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="modal-add-title">NOUVEL ARTICLE</div>
+      <button class="modal-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Référence *</label>
+          <input type="text" class="form-input" id="f-ref" placeholder="REF-001">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Famille *</label>
+          <select class="form-select" id="f-family" onchange="updateSubSelect()">
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Désignation *</label>
+        <input type="text" class="form-input" id="f-name" placeholder="Roulement à billes SKF 6205">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Sous-ensemble</label>
+        <select class="form-select" id="f-sub"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Quantité</label>
+          <input type="number" class="form-input" id="f-qty" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stock minimum</label>
+          <input type="number" class="form-input" id="f-limit" value="1" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fournisseur</label>
+        <input type="text" class="form-input" id="f-supplier" placeholder="RS Components, Würth…">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <input type="text" class="form-input" id="f-notes" placeholder="Emplacement, observations…">
+      </div>
+      <button class="btn btn-primary" onclick="saveArticle()">💾 Enregistrer</button>
+      <button class="btn btn-secondary" id="btn-delete-article" onclick="deleteCurrentArticle()" style="display:none;margin-top:8px;">🗑️ Supprimer l'article</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ARTICLE DETAIL -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">ARTICLE</div>
+      <button class="modal-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-detail-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: ADD FAMILY -->
+<div class="modal-overlay" id="modal-add-family">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">NOUVELLE FAMILLE</div>
+      <button class="modal-close" onclick="closeModal('modal-add-family')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nom de la famille</label>
+        <input type="text" class="form-input" id="new-family-name" placeholder="Ex: Automatisme">
+      </div>
+      <button class="btn btn-primary" onclick="addFamily()">+ Créer la famille</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  DATA STORE
+// ============================================================
+const STORAGE_KEY = 'stockmaint_data';
+
+const DEFAULT_FAMILIES = {
+  'Électrique': ['Câbles','Fusibles','Disjoncteurs','Contacteurs','Relais','Capteurs','Automates','Transformateurs'],
+  'Pneumatique': ['Vérins','Électrovannes','Raccords','Tuyaux','Filtres','Régulateurs','Compresseurs'],
+  'Hydraulique': ['Pompes','Vérins hydr.','Vannes','Joints','Flexibles','Filtres hydr.','Accumulateurs'],
+  'Mécanique': ['Roulements','Courroies','Chaînes','Engrenages','Accouplements','Visserie','Joints méca.'],
+  'Outils': ['Électroportatif','Outillage coupe','Mesure','EPI','Consommables','Lubrifiants']
+};
+
+let state = { articles: [], families: {}, history: [] };
+
+function load() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { state = JSON.parse(saved); } catch(e) {}
+  }
+  if (!state.families || Object.keys(state.families).length === 0) {
+    state.families = JSON.parse(JSON.stringify(DEFAULT_FAMILIES));
+  }
+  if (!state.articles) state.articles = [];
+  if (!state.history) state.history = [];
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ============================================================
+//  UTILS
+// ============================================================
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  setTimeout(() => el.className = 'toast', 2500);
+}
+
+function familyClass(fam) {
+  const map = { 'Électrique':'elec','Pneumatique':'pneumatique','Hydraulique':'hydraulique','Mécanique':'mecanique','Outils':'outils' };
+  return map[fam] || 'elec';
+}
+
+function familyColor(fam) {
+  const map = { 'Électrique':'var(--elec)','Pneumatique':'var(--pneu)','Hydraulique':'var(--hydr)','Mécanique':'var(--meca)','Outils':'var(--outi)' };
+  return map[fam] || 'var(--accent)';
+}
+
+function qtyClass(qty, limit) {
+  if (qty === 0) return 'danger';
+  if (qty <= limit) return 'warn';
+  return 'ok';
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function navTo(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  el.classList.add('active');
+
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'stock') { renderFilterBar(); renderStock(); }
+  if (page === 'settings') renderFamilySettings();
+  if (page !== 'scanner') stopScanner();
+}
+
+// ============================================================
+//  MODALS
+// ============================================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'modal-add') populateAddForm();
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'modal-add') {
+    document.getElementById('edit-id').value = '';
+    document.getElementById('modal-add-title').textContent = 'NOUVEL ARTICLE';
+    document.getElementById('btn-delete-article').style.display = 'none';
+    clearForm();
+  }
+}
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+function clearForm() {
+  ['f-ref','f-name','f-qty','f-limit','f-supplier','f-notes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = el.type === 'number' ? (id === 'f-limit' ? 1 : 0) : ''; }
+  });
+}
+
+// ============================================================
+//  FORM SELECTS
+// ============================================================
+function populateAddForm(article) {
+  const famSel = document.getElementById('f-family');
+  famSel.innerHTML = Object.keys(state.families).map(f => `<option value="${f}">${f}</option>`).join('');
+  if (article) {
+    famSel.value = article.family;
+  }
+  updateSubSelect(article ? article.sub : null);
+  if (article) {
+    document.getElementById('f-ref').value = article.ref;
+    document.getElementById('f-name').value = article.name;
+    document.getElementById('f-qty').value = article.qty;
+    document.getElementById('f-limit').value = article.limit;
+    document.getElementById('f-supplier').value = article.supplier || '';
+    document.getElementById('f-notes').value = article.notes || '';
+  }
+}
+
+function updateSubSelect(selected) {
+  const fam = document.getElementById('f-family').value;
+  const subs = state.families[fam] || [];
+  const sel = document.getElementById('f-sub');
+  sel.innerHTML = `<option value="">-- Aucun --</option>` + subs.map(s => `<option value="${s}">${s}</option>`).join('');
+  if (selected) sel.value = selected;
+}
+
+// ============================================================
+//  ARTICLE CRUD
+// ============================================================
+function saveArticle() {
+  const id = document.getElementById('edit-id').value;
+  const ref = document.getElementById('f-ref').value.trim();
+  const name = document.getElementById('f-name').value.trim();
+  const family = document.getElementById('f-family').value;
+  const sub = document.getElementById('f-sub').value;
+  const qty = parseInt(document.getElementById('f-qty').value) || 0;
+  const limit = parseInt(document.getElementById('f-limit').value) || 1;
+  const supplier = document.getElementById('f-supplier').value.trim();
+  const notes = document.getElementById('f-notes').value.trim();
+
+  if (!ref || !name || !family) { toast('Référence, nom et famille sont requis', 'error'); return; }
+
+  if (id) {
+    const idx = state.articles.findIndex(a => a.id === id);
+    if (idx >= 0) {
+      const old = state.articles[idx];
+      if (old.qty !== qty) addHistory(id, qty - old.qty, qty);
+      state.articles[idx] = { ...old, ref, name, family, sub, qty, limit, supplier, notes };
+    }
+    toast('Article mis à jour ✓', 'success');
+  } else {
+    const article = { id: uid(), ref, name, family, sub, qty, limit, supplier, notes, created: Date.now() };
+    state.articles.push(article);
+    toast('Article ajouté ✓', 'success');
+  }
+  save();
+  closeModal('modal-add');
+  renderDashboard();
+  renderFilterBar();
+  renderStock();
+}
+
+function editArticle(id) {
+  const article = state.articles.find(a => a.id === id);
+  if (!article) return;
+  document.getElementById('edit-id').value = id;
+  document.getElementById('modal-add-title').textContent = 'MODIFIER ARTICLE';
+  document.getElementById('btn-delete-article').style.display = 'block';
+  openModal('modal-add');
+  populateAddForm(article);
+}
+
+function deleteCurrentArticle() {
+  const id = document.getElementById('edit-id').value;
+  if (!id) return;
+  if (!confirm('Supprimer cet article définitivement ?')) return;
+  state.articles = state.articles.filter(a => a.id !== id);
+  save();
+  closeModal('modal-add');
+  renderDashboard();
+  renderStock();
+  toast('Article supprimé', 'error');
+}
+
+function openDetail(id) {
+  const a = state.articles.find(x => x.id === id);
+  if (!a) return;
+  const qc = qtyClass(a.qty, a.limit);
+  const fcolor = familyColor(a.family);
+  const hist = (state.history || []).filter(h => h.articleId === id).slice(-5).reverse();
+
+  let histHTML = hist.length ? hist.map(h => `
+    <div class="log-item">
+      <div class="log-dot ${h.delta > 0 ? 'plus' : 'minus'}"></div>
+      <span class="log-time">${new Date(h.ts).toLocaleDateString('fr')} ${new Date(h.ts).toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'})}</span>
+      <span class="log-desc">${h.label || (h.delta > 0 ? 'Entrée stock' : 'Sortie stock')}</span>
+      <span class="log-delta ${h.delta > 0 ? 'pos' : 'neg'}">${h.delta > 0 ? '+' : ''}${h.delta}</span>
+    </div>`).join('') : '<div style="color:var(--text3);font-size:12px;padding:8px 0;">Aucun mouvement</div>';
+
+  document.getElementById('modal-detail-body').innerHTML = `
+    <div class="detail-header">
+      <div class="detail-ref">${a.ref}</div>
+      <div class="detail-name">${a.name}</div>
+      <div class="detail-tags">
+        <span class="tag" style="border-color:${fcolor};color:${fcolor}">${a.family}</span>
+        ${a.sub ? `<span class="tag" style="border-color:var(--border);color:var(--text2)">${a.sub}</span>` : ''}
+      </div>
+    </div>
+
+    <div class="qty-control">
+      <div class="qty-display" id="detail-qty-display" style="color:var(--${qc === 'ok' ? 'accent3' : qc === 'warn' ? 'warn' : 'danger'})">${a.qty}</div>
+      <div class="qty-label">unités en stock · min. ${a.limit}</div>
+      <div class="qty-buttons">
+        <button class="qty-btn minus" onclick="changeQty('${a.id}',-1)">−</button>
+        <button class="qty-btn plus" onclick="changeQty('${a.id}',+1)">+</button>
+      </div>
+      <div class="qty-custom">
+        <input type="number" id="custom-qty-input" min="1" value="1" placeholder="qté">
+        <button onclick="changeQtyCustom('${a.id}',+1)">+ Entrée</button>
+        <button onclick="changeQtyCustom('${a.id}',-1)" style="color:var(--danger)">− Sortie</button>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-cell"><div class="info-cell-label">Fournisseur</div><div class="info-cell-value">${a.supplier || '—'}</div></div>
+      <div class="info-cell"><div class="info-cell-label">Stock min.</div><div class="info-cell-value">${a.limit}</div></div>
+      <div class="info-cell"><div class="info-cell-label">Sous-ensemble</div><div class="info-cell-value">${a.sub || '—'}</div></div>
+      <div class="info-cell"><div class="info-cell-label">Notes</div><div class="info-cell-value" style="font-size:12px">${a.notes || '—'}</div></div>
+    </div>
+
+    <div class="section-title">QR Code article</div>
+    <div class="qr-container" id="qr-box-${a.id}">
+      <div class="qr-label">Génération…</div>
+    </div>
+    <button class="btn btn-info" onclick="downloadQR('${a.id}')">📥 Télécharger QR Code</button>
+
+    <div class="divider"></div>
+    <div class="section-title">Historique mouvements</div>
+    ${histHTML}
+
+    <div class="divider"></div>
+    <button class="btn btn-secondary" onclick="closeModal('modal-detail');editArticle('${a.id}')">✏️ Modifier l'article</button>
+  `;
+
+  openModal('modal-detail');
+  // Generate QR
+  setTimeout(() => {
+    const box = document.getElementById('qr-box-' + a.id);
+    box.innerHTML = '';
+    const qrData = JSON.stringify({ type: 'stockmaint', id: a.id, ref: a.ref, name: a.name });
+    new QRCode(box, { text: qrData, width: 200, height: 200, colorDark:'#000', colorLight:'#fff', correctLevel: QRCode.CorrectLevel.M });
+    const lbl = document.createElement('div');
+    lbl.className = 'qr-label';
+    lbl.textContent = a.ref + ' · ' + a.name.slice(0,30);
+    box.appendChild(lbl);
+  }, 100);
+}
+
+function changeQty(id, delta) {
+  const idx = state.articles.findIndex(a => a.id === id);
+  if (idx < 0) return;
+  const newQty = Math.max(0, state.articles[idx].qty + delta);
+  state.articles[idx].qty = newQty;
+  addHistory(id, delta, newQty);
+  save();
+  updateDetailQty(id);
+  renderDashboard();
+  toast(delta > 0 ? `+${delta} ajouté` : `${delta} retiré`, delta > 0 ? 'success' : 'error');
+}
+
+function changeQtyCustom(id, sign) {
+  const val = parseInt(document.getElementById('custom-qty-input').value) || 1;
+  changeQty(id, sign * val);
+}
+
+function updateDetailQty(id) {
+  const a = state.articles.find(x => x.id === id);
+  if (!a) return;
+  const el = document.getElementById('detail-qty-display');
+  if (!el) return;
+  const qc = qtyClass(a.qty, a.limit);
+  el.textContent = a.qty;
+  el.style.color = `var(--${qc === 'ok' ? 'accent3' : qc === 'warn' ? 'warn' : 'danger'})`;
+}
+
+function addHistory(articleId, delta, newQty) {
+  if (!state.history) state.history = [];
+  state.history.push({ articleId, delta, newQty, ts: Date.now() });
+  if (state.history.length > 1000) state.history = state.history.slice(-1000);
+}
+
+// ============================================================
+//  RENDER
+// ============================================================
+let activeFilter = 'all';
+
+function renderFilterBar() {
+  const bar = document.getElementById('filter-bar');
+  const fams = Object.keys(state.families);
+  bar.innerHTML = `<button class="chip chip-all ${activeFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">Tous (${state.articles.length})</button>` +
+    fams.map(f => {
+      const key = familyClass(f);
+      const count = state.articles.filter(a => a.family === f).length;
+      return `<button class="chip chip-${key} ${activeFilter === f ? 'active' : ''}" onclick="setFilter('${f}')">${f} (${count})</button>`;
+    }).join('');
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  renderFilterBar();
+  renderStock();
+}
+
+function renderStock() {
+  const list = document.getElementById('article-list');
+  const q = (document.getElementById('search-input').value || '').toLowerCase();
+  let articles = state.articles.filter(a => {
+    if (activeFilter !== 'all' && a.family !== activeFilter) return false;
+    if (q && !a.ref.toLowerCase().includes(q) && !a.name.toLowerCase().includes(q) && !(a.supplier||'').toLowerCase().includes(q) && !(a.sub||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  articles.sort((a,b) => {
+    const aAlert = a.qty <= a.limit;
+    const bAlert = b.qty <= b.limit;
+    if (aAlert && !bAlert) return -1;
+    if (!aAlert && bAlert) return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  if (!articles.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Aucun article trouvé</div></div>`;
+    return;
+  }
+  list.innerHTML = articles.map(a => {
+    const qc = qtyClass(a.qty, a.limit);
+    const fc = familyClass(a.family);
+    return `<div class="article-card ${fc} ${a.qty <= a.limit ? 'alert-stock' : ''}" onclick="openDetail('${a.id}')">
+      <div class="card-top">
+        <div>
+          <div class="card-ref">${a.ref}</div>
+          <div class="card-name">${a.name}</div>
+        </div>
+        <div class="card-qty ${qc}">${a.qty}</div>
+      </div>
+      <div class="card-bottom">
+        <div class="card-sub">${a.family}${a.sub ? ' · ' + a.sub : ''}</div>
+        <div style="text-align:right">
+          ${a.supplier ? `<div class="card-supplier">${a.supplier}</div>` : ''}
+          <div class="card-limit">min. ${a.limit}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDashboard() {
+  const alerts = state.articles.filter(a => a.qty <= a.limit);
+  document.getElementById('stat-total').textContent = state.articles.length;
+  document.getElementById('stat-alerts').textContent = alerts.length;
+  document.getElementById('stat-families').textContent = Object.keys(state.families).length;
+  document.getElementById('stat-qty').textContent = state.articles.reduce((s,a) => s + a.qty, 0);
+
+  const al = document.getElementById('dashboard-alerts');
+  if (!alerts.length) {
+    al.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Tous les stocks sont suffisants</div></div>`;
+  } else {
+    al.innerHTML = alerts.slice(0,5).map(a => `
+      <div class="alert-item" onclick="openDetail('${a.id}')">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-info">
+          <div class="alert-name">${a.name}</div>
+          <div class="alert-detail">${a.ref} · ${a.family}${a.sub ? ' · ' + a.sub : ''}</div>
+        </div>
+        <div class="qty-badge">${a.qty}</div>
+      </div>`).join('');
+    if (alerts.length > 5) al.innerHTML += `<div style="text-align:center;color:var(--text3);font-size:12px;padding:8px">+${alerts.length-5} autres alertes</div>`;
+  }
+
+  // Family chart
+  const chart = document.getElementById('family-chart');
+  const fams = Object.keys(state.families);
+  const total = state.articles.length || 1;
+  chart.innerHTML = fams.map(f => {
+    const count = state.articles.filter(a => a.family === f).length;
+    const pct = Math.round(count / total * 100);
+    const color = familyColor(f);
+    return `<div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span>${f}</span><span style="color:var(--text3);font-family:'IBM Plex Mono',monospace">${count} art.</span>
+      </div>
+      <div style="background:var(--surface2);border-radius:4px;height:6px;overflow:hidden">
+        <div style="background:${color};width:${pct}%;height:100%;border-radius:4px;transition:width 0.4s"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderFamilySettings() {
+  const list = document.getElementById('family-settings-list');
+  list.innerHTML = Object.entries(state.families).map(([fam, subs]) => `
+    <div class="family-item">
+      <div class="family-item-header">
+        <div class="family-name" style="color:${familyColor(fam)}">${fam}</div>
+        <div class="family-actions">
+          <button class="family-action-btn" onclick="renameFamily('${fam}')">✏️</button>
+          <button class="family-action-btn" style="color:var(--danger)" onclick="deleteFamily('${fam}')">🗑️</button>
+        </div>
+      </div>
+      <div class="sub-list" id="subs-${CSS.escape(fam)}">
+        ${subs.map(s => `<div class="sub-chip">${s}<button class="sub-remove" onclick="removeSub('${fam}','${s}')">×</button></div>`).join('')}
+        <div class="sub-chip" style="cursor:pointer;border-style:dashed" onclick="addSub('${fam}')">+ sous-ensemble</div>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+//  FAMILY MANAGEMENT
+// ============================================================
+function addFamily() {
+  const name = document.getElementById('new-family-name').value.trim();
+  if (!name) { toast('Nom requis', 'error'); return; }
+  if (state.families[name]) { toast('Famille déjà existante', 'error'); return; }
+  state.families[name] = [];
+  save();
+  closeModal('modal-add-family');
+  renderFamilySettings();
+  toast('Famille créée ✓', 'success');
+}
+
+function renameFamily(fam) {
+  const newName = prompt('Nouveau nom pour "' + fam + '":', fam);
+  if (!newName || newName === fam) return;
+  if (state.families[newName]) { toast('Ce nom existe déjà', 'error'); return; }
+  state.families[newName] = state.families[fam];
+  delete state.families[fam];
+  state.articles.forEach(a => { if (a.family === fam) a.family = newName; });
+  save();
+  renderFamilySettings();
+  toast('Famille renommée ✓', 'success');
+}
+
+function deleteFamily(fam) {
+  const count = state.articles.filter(a => a.family === fam).length;
+  if (count > 0 && !confirm(`${count} article(s) liés à "${fam}". Supprimer quand même ?`)) return;
+  delete state.families[fam];
+  save();
+  renderFamilySettings();
+  toast('Famille supprimée', 'error');
+}
+
+function addSub(fam) {
+  const name = prompt('Nouveau sous-ensemble pour "' + fam + '":');
+  if (!name || !name.trim()) return;
+  if (!state.families[fam].includes(name.trim())) {
+    state.families[fam].push(name.trim());
+    save();
+    renderFamilySettings();
+    toast('Sous-ensemble ajouté ✓', 'success');
+  }
+}
+
+function removeSub(fam, sub) {
+  state.families[fam] = state.families[fam].filter(s => s !== sub);
+  save();
+  renderFamilySettings();
+}
+
+// ============================================================
+//  QR
+// ============================================================
+function downloadQR(id) {
+  const a = state.articles.find(x => x.id === id);
+  if (!a) return;
+  const box = document.getElementById('qr-box-' + id);
+  const canvas = box.querySelector('canvas');
+  if (!canvas) { toast('QR non disponible', 'error'); return; }
+  const link = document.createElement('a');
+  link.download = `QR_${a.ref}.png`;
+  link.href = canvas.toDataURL();
+  link.click();
+  toast('QR Code téléchargé ✓', 'success');
+}
+
+// ============================================================
+//  SCANNER — BarcodeDetector natif (Chrome/Android/Edge)
+//  + jsQR chargé dynamiquement en fallback
+// ============================================================
+let scannerActive = false;
+let scannerStream = null;
+let scannerRAF = null;
+let lastScannedRaw = null;
+let lastScannedTime = 0;
+const SCAN_DEBOUNCE_MS = 2500;
+const scanCanvas = document.createElement('canvas');
+const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+let barcodeDetector = null;
+let jsqrReady = false;
+let jsqrLoading = false;
+
+// Charge jsQR depuis plusieurs sources CDN en cascade
+function loadJsQR() {
+  if (jsqrReady || jsqrLoading) return Promise.resolve(jsqrReady);
+  jsqrLoading = true;
+  const sources = [
+    'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+    'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js'
+  ];
+  let idx = 0;
+  return new Promise(resolve => {
+    function tryNext() {
+      if (idx >= sources.length) { jsqrLoading = false; resolve(false); return; }
+      const s = document.createElement('script');
+      s.src = sources[idx++];
+      s.onload = () => { jsqrReady = true; jsqrLoading = false; resolve(true); };
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    }
+    tryNext();
+  });
+}
+
+// Détecte le meilleur moteur disponible
+async function detectEngine() {
+  // Priorité 1 : BarcodeDetector natif (Chrome Android, Edge, Samsung Internet)
+  if ('BarcodeDetector' in window) {
+    try {
+      const formats = await BarcodeDetector.getSupportedFormats();
+      if (formats.includes('qr_code')) {
+        barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
+        return 'native';
+      }
+    } catch(e) {}
+  }
+  // Priorité 2 : jsQR déjà chargé
+  if (typeof jsQR === 'function') return 'jsqr';
+  // Priorité 3 : Charger jsQR dynamiquement
+  const loaded = await loadJsQR();
+  if (loaded && typeof jsQR === 'function') return 'jsqr';
+  return null;
+}
+
+function toggleScanner() {
+  if (scannerActive) stopScanner();
+  else startScanner();
+}
+
+async function startScanner() {
+  const video = document.getElementById('scanner-view');
+  const resultEl = document.getElementById('scan-result');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    resultEl.innerHTML = '<span style="color:var(--danger)">❌ Caméra non supportée. Utilisez Chrome ou Safari.</span>';
+    return;
+  }
+
+  resultEl.innerHTML = '<span style="color:var(--warn)">⏳ Initialisation du scanner…</span>';
+
+  const engine = await detectEngine();
+
+  if (!engine) {
+    resultEl.innerHTML = '<span style="color:var(--danger)">❌ Impossible de charger le moteur de scan QR.<br><br>' +
+      'Solutions :<br>• Ouvrez l\'appli dans <strong>Chrome</strong> sur Android<br>' +
+      '• Ou rechargez avec une connexion internet active<br>' +
+      '• Sur iPhone : utilisez <strong>Safari</strong></span>';
+    return;
+  }
+
+  resultEl.innerHTML = '<span style="color:var(--warn)">⏳ Démarrage de la caméra…</span>';
+
+  try {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+    } catch(e) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
+
+    scannerStream = stream;
+    video.srcObject = stream;
+    video.setAttribute('playsinline', true);
+
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = () => video.play().then(resolve).catch(reject);
+      video.onerror = reject;
+      setTimeout(() => reject(new Error('Timeout caméra')), 8000);
+    });
+
+    await new Promise(r => setTimeout(r, 300));
+
+    scannerActive = true;
+    document.getElementById('scanner-btn-text').textContent = '⏹ Arrêter le scanner';
+    document.getElementById('scanner-line').style.display = 'block';
+    resultEl.innerHTML = '<span style="color:var(--text3)">📷 Scanner actif — pointez vers un QR Code StockMaint…</span>';
+
+    if (engine === 'native') {
+      scanLoopNative();
+    } else {
+      scanLoopJsQR();
+    }
+
+  } catch(e) {
+    let msg = e.message || String(e);
+    if (e.name === 'NotAllowedError' || msg.includes('Permission'))
+      msg = 'Permission caméra refusée. Allez dans les réglages du navigateur et autorisez la caméra.';
+    else if (e.name === 'NotFoundError')
+      msg = 'Aucune caméra détectée sur cet appareil.';
+    else if (e.name === 'NotReadableError')
+      msg = 'La caméra est déjà utilisée par une autre application.';
+    resultEl.innerHTML = '<span style="color:var(--danger)">❌ ' + msg + '</span>';
+    if (scannerStream) { scannerStream.getTracks().forEach(t => t.stop()); scannerStream = null; }
+  }
+}
+
+async function scanLoopNative() {
+  if (!scannerActive) return;
+  const video = document.getElementById('scanner-view');
+  try {
+    if (video.readyState >= 2 && video.videoWidth > 0) {
+      const codes = await barcodeDetector.detect(video);
+      if (codes.length > 0) {
+        const raw = codes[0].rawValue;
+        const now = Date.now();
+        if (raw !== lastScannedRaw || now - lastScannedTime > SCAN_DEBOUNCE_MS) {
+          lastScannedRaw = raw;
+          lastScannedTime = now;
+          processQRCode(raw);
+        }
+      }
+    }
+  } catch(e) {}
+  scannerRAF = requestAnimationFrame(scanLoopNative);
+}
+
+function scanLoopJsQR() {
+  if (!scannerActive) return;
+  const video = document.getElementById('scanner-view');
+  if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+    scanCanvas.width = video.videoWidth;
+    scanCanvas.height = video.videoHeight;
+    scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+    try {
+      const imgData = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+      const code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
+      if (code && code.data) {
+        const now = Date.now();
+        if (code.data !== lastScannedRaw || now - lastScannedTime > SCAN_DEBOUNCE_MS) {
+          lastScannedRaw = code.data;
+          lastScannedTime = now;
+          processQRCode(code.data);
+        }
+      }
+    } catch(e) {}
+  }
+  scannerRAF = requestAnimationFrame(scanLoopJsQR);
+}
+
+function stopScanner() {
+  scannerActive = false;
+  if (scannerRAF) { cancelAnimationFrame(scannerRAF); scannerRAF = null; }
+  if (scannerStream) { scannerStream.getTracks().forEach(t => t.stop()); scannerStream = null; }
+  const video = document.getElementById('scanner-view');
+  video.srcObject = null;
+  document.getElementById('scanner-btn-text').textContent = '▶ Démarrer le scanner';
+  document.getElementById('scanner-line').style.display = 'none';
+  document.getElementById('scan-result').innerHTML = '<span style="color:var(--text3)">Pointez vers un QR Code StockMaint…</span>';
+  document.getElementById('scan-action-panel').style.display = 'none';
+  lastScannedRaw = null;
+  lastScannedTime = 0;
+}
+
+let currentScannedArticleId = null;
+
+function processQRCode(data) {
+  try {
+    const obj = JSON.parse(data);
+    if (!obj || obj.type !== 'stockmaint' || !obj.id) return;
+
+    const article = state.articles.find(a => a.id === obj.id);
+    if (!article) {
+      document.getElementById('scan-result').innerHTML =
+        `<span style="color:var(--danger)">❌ Article inconnu (réf: ${obj.ref || obj.id})</span>`;
+      document.getElementById('scan-action-panel').style.display = 'none';
+      currentScannedArticleId = null;
+      return;
+    }
+    currentScannedArticleId = article.id;
+    refreshScanPanel(article);
+  } catch(e) {
+    // QR non StockMaint — ignoré
+  }
+}
+
+function refreshScanPanel(article) {
+  const qc = qtyClass(article.qty, article.limit);
+  const colorVar = qc === 'ok' ? 'accent3' : qc === 'warn' ? 'warn' : 'danger';
+  document.getElementById('scan-result').innerHTML =
+    `<span style="color:var(--accent3)">✅ Article identifié : <strong>${article.ref}</strong></span>`;
+  document.getElementById('scan-found-info').innerHTML = `
+    <div style="font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-bottom:2px">${article.ref} · ${article.family}${article.sub ? ' · ' + article.sub : ''}</div>
+    <div style="font-weight:600;font-size:15px;margin-bottom:8px">${article.name}</div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <div>
+        <div id="scan-qty-display" style="font-family:'Bebas Neue',sans-serif;font-size:42px;line-height:1;color:var(--${colorVar})">${article.qty}</div>
+        <div style="font-size:11px;color:var(--text2)">en stock</div>
+      </div>
+      <div style="font-size:12px;color:var(--text3)">
+        <div>Stock min. : <strong style="color:var(--text2)">${article.limit}</strong></div>
+        ${article.supplier ? `<div style="margin-top:4px">Fourn. : <strong style="color:var(--text2)">${article.supplier}</strong></div>` : ''}
+      </div>
+    </div>`;
+  document.getElementById('scan-action-panel').style.display = 'block';
+}
+
+function scanAction(action) {
+  if (!currentScannedArticleId) return;
+  const delta = action === 'add' ? 1 : -1;
+  changeQty(currentScannedArticleId, delta);
+  const article = state.articles.find(a => a.id === currentScannedArticleId);
+  if (article) {
+    const qc = qtyClass(article.qty, article.limit);
+    const colorVar = qc === 'ok' ? 'accent3' : qc === 'warn' ? 'warn' : 'danger';
+    const el = document.getElementById('scan-qty-display');
+    if (el) { el.textContent = article.qty; el.style.color = `var(--${colorVar})`; }
+  }
+  // Reset debounce pour permettre un nouveau scan
+  lastScannedId = null;
+  lastScannedTime = 0;
+}
+
+// ============================================================
+//  PDF EXPORT
+// ============================================================
+async function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+  const W = 210, margin = 14;
+  let y = 20;
+
+  // Header
+  doc.setFillColor(13, 15, 20);
+  doc.rect(0, 0, W, 18, 'F');
+  doc.setTextColor(249, 115, 22);
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text('STOCKMAINT PRO', margin, 12);
+  doc.setTextColor(148, 163, 184);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Rapport de stock · ' + new Date().toLocaleDateString('fr-FR', { day:'2-digit', month:'long', year:'numeric' }), W - margin, 12, { align: 'right' });
+
+  y = 30;
+
+  // Stats summary
+  const totalArticles = state.articles.length;
+  const totalQty = state.articles.reduce((s,a) => s + a.qty, 0);
+  const alertCount = state.articles.filter(a => a.qty <= a.limit).length;
+
+  doc.setFillColor(22, 26, 34);
+  doc.roundedRect(margin, y, (W - margin*2 - 10) / 3, 18, 2, 2, 'F');
+  doc.roundedRect(margin + (W - margin*2 - 10) / 3 + 5, y, (W - margin*2 - 10) / 3, 18, 2, 2, 'F');
+  doc.roundedRect(margin + 2*((W - margin*2 - 10) / 3 + 5), y, (W - margin*2 - 10) / 3, 18, 2, 2, 'F');
+
+  const colW = (W - margin*2 - 10) / 3;
+  [[totalArticles, 'Articles'], [totalQty, 'Total en stock'], [alertCount, 'Alertes']].forEach(([val, label], i) => {
+    const x = margin + i*(colW+5);
+    doc.setTextColor(val > 0 && label === 'Alertes' ? 244 : 56, val > 0 && label === 'Alertes' ? 63 : 189, val > 0 && label === 'Alertes' ? 94 : 248);
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text(String(val), x + colW/2, y+10, { align: 'center' });
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'normal');
+    doc.text(label.toUpperCase(), x + colW/2, y+16, { align: 'center' });
+  });
+
+  y += 26;
+
+  // Group by family
+  const families = [...new Set(state.articles.map(a => a.family))];
+
+  for (const fam of families) {
+    const articles = state.articles.filter(a => a.family === fam);
+    if (!articles.length) continue;
+
+    if (y > 260) { doc.addPage(); y = 20; }
+
+    // Family header
+    doc.setFillColor(22, 26, 34);
+    doc.roundedRect(margin, y, W - margin*2, 8, 1, 1, 'F');
+    doc.setTextColor(249, 115, 22);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text(fam.toUpperCase() + `  (${articles.length} article${articles.length>1?'s':''})`, margin+3, y+5.5);
+    y += 12;
+
+    // Column headers
+    doc.setFillColor(30, 36, 48);
+    doc.rect(margin, y, W-margin*2, 6, 'F');
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'bold');
+    const cols = [['RÉFÉRENCE', 0], ['DÉSIGNATION', 28], ['SOUS-ENSEMBLE', 85], ['QTÉ', 130], ['MIN', 145], ['FOURNISSEUR', 158]];
+    cols.forEach(([label, offset]) => doc.text(label, margin + offset, y+4.2));
+    y += 8;
+
+    // Rows
+    articles.forEach((a, i) => {
+      if (y > 270) { doc.addPage(); y = 20; }
+      const isAlert = a.qty <= a.limit;
+      if (isAlert) {
+        doc.setFillColor(40, 15, 20);
+        doc.rect(margin, y-1, W-margin*2, 7, 'F');
+      } else if (i % 2 === 0) {
+        doc.setFillColor(18, 22, 30);
+        doc.rect(margin, y-1, W-margin*2, 7, 'F');
+      }
+
+      doc.setTextColor(isAlert ? 244 : 226, isAlert ? 63 : 232, isAlert ? 94 : 240);
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(a.ref, margin, y+4);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(200, 210, 220);
+      const nameStr = a.name.length > 35 ? a.name.slice(0,33)+'…' : a.name;
+      doc.text(nameStr, margin+28, y+4);
+
+      doc.setTextColor(100, 116, 139);
+      doc.text((a.sub || '—').slice(0,22), margin+85, y+4);
+
+      doc.setTextColor(isAlert ? 244 : (a.qty <= a.limit*2 ? 251 : 74), isAlert ? 63 : (a.qty <= a.limit*2 ? 191 : 222), isAlert ? 94 : (a.qty <= a.limit*2 ? 36 : 128));
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(a.qty), margin+130, y+4);
+
+      doc.setTextColor(100, 116, 139);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(a.limit), margin+145, y+4);
+      doc.text((a.supplier || '—').slice(0,20), margin+158, y+4);
+
+      y += 7;
+    });
+    y += 4;
+  }
+
+  // Alerts section
+  const alertArticles = state.articles.filter(a => a.qty <= a.limit);
+  if (alertArticles.length > 0) {
+    if (y > 240) { doc.addPage(); y = 20; }
+    y += 4;
+    doc.setFillColor(50, 15, 25);
+    doc.roundedRect(margin, y, W-margin*2, 8, 1, 1, 'F');
+    doc.setTextColor(244, 63, 94);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.text('⚠ ARTICLES EN ALERTE DE STOCK (' + alertArticles.length + ')', margin+3, y+5.5);
+    y += 10;
+    alertArticles.forEach(a => {
+      if (y > 275) { doc.addPage(); y = 20; }
+      doc.setTextColor(244, 63, 94);
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text('• ' + a.ref, margin+2, y);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(200, 200, 200);
+      doc.text(a.name.slice(0,40), margin+22, y);
+      doc.setTextColor(251, 191, 36);
+      doc.text('Qté: ' + a.qty + ' / min. ' + a.limit, margin+130, y);
+      y += 6;
+    });
+  }
+
+  // Footer
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFillColor(13, 15, 20);
+    doc.rect(0, 288, W, 10, 'F');
+    doc.setTextColor(60, 70, 90);
+    doc.setFontSize(7);
+    doc.text('StockMaint Pro · Maintenance industrielle · Généré le ' + new Date().toLocaleString('fr-FR'), margin, 294);
+    doc.text('Page ' + i + ' / ' + pageCount, W-margin, 294, { align: 'right' });
+  }
+
+  doc.save('StockMaint_Rapport_' + new Date().toISOString().slice(0,10) + '.pdf');
+  toast('PDF généré ✓', 'success');
+}
+
+// ============================================================
+//  DATA IMPORT / EXPORT
+// ============================================================
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'stockmaint_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  toast('Données exportées ✓', 'success');
+}
+
+function importData(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.articles) throw new Error('Format invalide');
+      if (!confirm(`Importer ${data.articles.length} article(s) ? Les données actuelles seront remplacées.`)) return;
+      state = data;
+      save();
+      renderDashboard();
+      renderFilterBar();
+      renderStock();
+      toast('Données importées ✓', 'success');
+    } catch(err) { toast('Fichier invalide: ' + err.message, 'error'); }
+  };
+  reader.readAsText(file);
+  evt.target.value = '';
+}
+
+function confirmReset() {
+  if (!confirm('Supprimer TOUTES les données ? Cette action est irréversible.')) return;
+  state = { articles: [], families: JSON.parse(JSON.stringify(DEFAULT_FAMILIES)), history: [] };
+  save();
+  activeFilter = 'all';
+  renderDashboard();
+  renderFilterBar();
+  renderStock();
+  renderFamilySettings();
+  toast('Données réinitialisées', 'error');
+}
+
+// ============================================================
+//  DEMO DATA
+// ============================================================
+function addDemoData() {
+  if (state.articles.length > 0) return;
+  const demos = [
+    { ref:'ELEC-001', name:'Disjoncteur 20A Schneider', family:'Électrique', sub:'Disjoncteurs', qty:5, limit:2, supplier:'RS Components', notes:'Armoire principale' },
+    { ref:'ELEC-002', name:'Fusible 6A rapide', family:'Électrique', sub:'Fusibles', qty:1, limit:5, supplier:'Conrad', notes:'Stock critique' },
+    { ref:'ELEC-003', name:'Contacteur LC1D09 Schneider', family:'Électrique', sub:'Contacteurs', qty:3, limit:1, supplier:'Sonepar', notes:'' },
+    { ref:'PNEU-001', name:'Vérin double effet Ø50×100', family:'Pneumatique', sub:'Vérins', qty:2, limit:1, supplier:'Festo', notes:'Machine A3' },
+    { ref:'PNEU-002', name:'Électrovanne 5/2 24VDC', family:'Pneumatique', sub:'Électrovannes', qty:0, limit:2, supplier:'SMC', notes:'Rupture fournisseur' },
+    { ref:'HYDR-001', name:'Filtre hydraulique 10µm', family:'Hydraulique', sub:'Filtres hydr.', qty:4, limit:2, supplier:'Parker', notes:'Changement 500h' },
+    { ref:'MECA-001', name:'Roulement SKF 6205-2RS', family:'Mécanique', sub:'Roulements', qty:8, limit:3, supplier:'SKF', notes:'Moteur convoyeur' },
+    { ref:'MECA-002', name:'Courroie trapézoïdale B75', family:'Mécanique', sub:'Courroies', qty:1, limit:2, supplier:'Gates', notes:'' },
+    { ref:'OUTI-001', name:'Huile de coupe Castrol', family:'Outils', sub:'Lubrifiants', qty:3, limit:1, supplier:'Total', notes:'Bidon 5L' },
+  ];
+  demos.forEach(d => state.articles.push({ id: uid(), ...d, created: Date.now() }));
+  save();
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+load();
+addDemoData();
+renderDashboard();
+renderFilterBar();
+renderStock();
+</script>
+
+</body>
+</html>
